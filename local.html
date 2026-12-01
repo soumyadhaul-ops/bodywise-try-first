@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BODYWISE TRY FIRST — Try It Before You Commit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              canvas: '#FAF9F6',
+              ink: '#242424',
+              muted: '#77736D',
+              olive: '#78816A',
+              'olive-dark': '#5F6753',
+              beige: '#E9E3D9',
+              border: '#E7E5E0',
+            },
+            fontFamily: {
+              sans: ['"DM Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      html {
+        font-family: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
+        background-color: #FAF9F6;
+        color: #242424;
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background-color: #FAF9F6;
+        color: #242424;
+      }
+      .editorial-border {
+        border: 1px solid #E7E5E0;
+      }
+      .btn-primary {
+        background-color: #242424;
+        color: #FAF9F6;
+        border: 1px solid #242424;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+      .btn-primary:hover:not(:disabled) {
+        background-color: #78816A;
+        border-color: #78816A;
+      }
+      .btn-secondary {
+        background-color: #FFFFFF;
+        color: #242424;
+        border: 1px solid #242424;
+        transition: background-color 150ms ease;
+      }
+      .btn-secondary:hover:not(:disabled) {
+        background-color: #E9E3D9;
+      }
+      .btn-olive {
+        background-color: #78816A;
+        color: #FAF9F6;
+        border: 1px solid #78816A;
+        transition: background-color 150ms ease;
+      }
+      .btn-olive:hover:not(:disabled) {
+        background-color: #5F6753;
+        border-color: #5F6753;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@18.3.1",
+          "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+          "lucide-react": "https://esm.sh/lucide-react@0.460.0?deps=react@18.3.1"
+        }
+      }
+    </script>
+    <script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+  </head>
+  <body class="bg-[#FAF9F6] text-[#242424] antialiased selection:bg-[#E9E3D9] selection:text-[#242424]">
+    <div id="root">
+      <div class="flex min-h-screen items-center justify-center text-xs tracking-wider uppercase text-[#77736D]">
+        Loading BODYWISE TRY FIRST...
+      </div>
+    </div>
+
+    <script type="module">
+      const moduleCache = new Map();
+
+      async function resolveModulePath(basePath, specifier) {
+        const url = new URL(specifier, window.location.origin + basePath);
+        const candidates = [url.pathname];
+        if (!/\.(jsx?|css)$/.test(url.pathname)) {
+          candidates.push(url.pathname + '.jsx', url.pathname + '.js');
+        }
+        for (const candidate of candidates) {
+          const res = await fetch(candidate);
+          if (res.ok) {
+            return { path: candidate, text: await res.text() };
+          }
+        }
+        throw new Error(`Unable to resolve module ${specifier} from ${basePath}`);
+      }
+
+      async function compileModule(modulePath, prefetchedText = null) {
+        if (moduleCache.has(modulePath)) {
+          return moduleCache.get(modulePath);
+        }
+
+        if (modulePath.endsWith('.css')) {
+          const cssBlob = URL.createObjectURL(new Blob(['export default {};'], { type: 'application/javascript' }));
+          moduleCache.set(modulePath, cssBlob);
+          return cssBlob;
+        }
+
+        let source = prefetchedText;
+        if (source === null) {
+          const res = await fetch(modulePath);
+          if (!res.ok) throw new Error(`Failed to fetch ${modulePath}`);
+          source = await res.text();
+        }
+
+        // Match static relative imports: import ... from './...' or import './...'
+        const importRegex = /(from\s+['"]|import\s+['"])(\.\.?\/[^'"]+)(['"])/g;
+        const replacements = [];
+        let match;
+        while ((match = importRegex.exec(source)) !== null) {
+          replacements.push({
+            full: match[0],
+            prefix: match[1],
+            specifier: match[2],
+            suffix: match[3],
+          });
+        }
+
+        for (const rep of replacements) {
+          const resolved = await resolveModulePath(modulePath, rep.specifier);
+          const depBlobUrl = await compileModule(resolved.path, resolved.text);
+          source = source.replace(rep.full, `${rep.prefix}${depBlobUrl}${rep.suffix}`);
+        }
+
+        const transpiled = Babel.transform(source, {
+          presets: ['react'],
+          filename: modulePath,
+        }).code;
+
+        const blobUrl = URL.createObjectURL(
+          new Blob([transpiled], { type: 'application/javascript' })
+        );
+        moduleCache.set(modulePath, blobUrl);
+        return blobUrl;
+      }
+
+      compileModule('/src/main.jsx')
+        .then((entryUrl) => import(entryUrl))
+        .catch((err) => {
+          console.error(err);
+          document.getElementById('root').innerHTML =
+            `<div style="padding:32px;font-family:sans-serif;color:#242424;"><h2>Failed to load app</h2><pre>${err.message}</pre></div>`;
+        });
+    </script>
+  </body>
+</html>

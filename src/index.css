@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #FAF9F6;
+    color: #242424;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: #FAF9F6;
+    color: #242424;
+  }
+}
+
+/* Restrained editorial utility styles */
+.editorial-border {
+  border: 1px solid #E7E5E0;
+}
+
+.btn-primary {
+  background-color: #242424;
+  color: #FAF9F6;
+  border: 1px solid #242424;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #78816A;
+  border-color: #78816A;
+}
+
+.btn-secondary {
+  background-color: #FFFFFF;
+  color: #242424;
+  border: 1px solid #242424;
+  transition: background-color 150ms ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #E9E3D9;
+}
+
+.btn-olive {
+  background-color: #78816A;
+  color: #FAF9F6;
+  border: 1px solid #78816A;
+  transition: background-color 150ms ease;
+}
+
+.btn-olive:hover:not(:disabled) {
+  background-color: #5F6753;
+  border-color: #5F6753;
+}
